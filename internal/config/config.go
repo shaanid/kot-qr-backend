@@ -4,14 +4,20 @@ import (
 	"errors"
 	"net/url"
 	"os"
+	"time"
 
 	"github.com/joho/godotenv"
 )
 
+/**
+ * Config holds every setting the app reads from the environment.
+ */
 type Config struct {
 	AppName, AppEnv, AppPort                   string
 	DBHost, DBPort, DBName, DBUser, DBPassword string
 	DBSSLMode                                  string
+	JWTSecret                                  string
+	JWTTTL                                     time.Duration
 }
 
 /**
@@ -30,10 +36,17 @@ func Load() (*Config, error) {
 		DBUser:     env("DB_USERNAME", ""),
 		DBPassword: env("DB_PASSWORD", ""),
 		DBSSLMode:  env("DB_SSLMODE", "disable"),
+		JWTSecret:  env("JWT_SECRET", ""),
 	}
 	if c.DBName == "" || c.DBUser == "" {
 		return nil, errors.New("DB_DATABASE and DB_USERNAME must be set")
 	}
+
+	ttl, err := time.ParseDuration(env("JWT_TTL", "12h"))
+	if err != nil || ttl <= 0 {
+		return nil, errors.New("JWT_TTL must be a duration such as 12h or 30m")
+	}
+	c.JWTTTL = ttl
 	return c, nil
 }
 

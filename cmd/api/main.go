@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"kot-software/internal/auth"
 	"kot-software/internal/config"
 	"kot-software/internal/database"
 	"kot-software/internal/routes"
@@ -29,6 +30,14 @@ func main() {
 	 * Read settings from .env and the environment.
 	 */
 	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("config: %v", err)
+	}
+
+	/**
+	 * Token maker for logins; refuses a missing or short JWT_SECRET.
+	 */
+	tokens, err := auth.NewTokens(cfg.JWTSecret, cfg.JWTTTL)
 	if err != nil {
 		log.Fatalf("config: %v", err)
 	}
@@ -56,7 +65,7 @@ func main() {
 	}
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
-	routes.Register(r, db)
+	routes.Register(r, db, tokens)
 
 	/**
 	 * Serve in the background so main can wait for the stop signal.

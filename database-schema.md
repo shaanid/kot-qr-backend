@@ -631,3 +631,59 @@ The SQL schema provides structure and constraints, but some business rules must 
 - The database does not yet model taxes, discounts, payments, invoices, table transfers, split bills, or multiple kitchen stations because they are outside the agreed initial scope.
 - The database cannot, using these simple constraints alone, guarantee that every correction reference belongs to the same order/ticket. Enforce that relationship in the Go service transaction.
 
+
+---
+
+# 9. Authentication (staff login)
+
+Staff (admin, kitchen, staff) log in with email and password and receive a JWT. Customers never log in; they are identified by the table's QR token.
+
+## 9.1 Settings (`.env`)
+
+| Key | Example | Purpose |
+|---|---|---|
+| `JWT_SECRET` | output of `openssl rand -hex 32` | Signs tokens. Required, at least 32 characters; the API refuses to start otherwise. Keep it secret: anyone with it can create tokens. |
+| `JWT_TTL` | `12h` | How long a login lasts. |
+
+## 9.2 Endpoints
+
+| Method | Path | Auth | Body | Response |
+|---|---|---|---|---|
+| `POST` | `/api/v1/auth/login` | none | `{"email","password"}` | `{"token","token_type":"Bearer","expires_at","user"}` |
+| `GET` | `/api/v1/auth/me` | token | — | `{"user"}` |
+| `POST` | `/api/v1/auth/change-password` | token | `{"current_password","new_password"}` | `{"message"}` |
+
+Send the token on every protected request: `Authorization: Bearer <token>`. Errors are always `{"error": "message"}`.
+
+| Status | When |
+|---|---|
+| `400` | Missing/invalid body, new password under 8 or over 72 characters, same as current, or current password wrong |
+| `401` | No token, invalid or expired token, user deactivated, or wrong login credentials |
+| `403` | Logged in but the role is not allowed (`RequireRole`) |
+
+## 9.3 Rules
+
+- Wrong email, wrong password and inactive user all return `401 invalid credentials`, with the same response time, so emails cannot be discovered.
+- Email matching is case-insensitive.
+- Passwords are stored as bcrypt hashes only. The hash is never returned in JSON.
+- Tokens are HS256 only and must have an expiry. The token holds the user id (`sub`) and role.
+- Every protected request reloads the user from the database, so a deactivated user is blocked immediately and the role is always current.
+- Logout is done by the client deleting its token. Changing a password does not revoke tokens already issued; they expire after `JWT_TTL`.
+
+## 9.4 Code layout
+
+```text
+internal/auth/jwt.go                     issue and verify tokens
+internal/middleware/auth.go              Auth (token check), RequireRole, CurrentUser
+internal/repository/user_repository.go   user queries
+internal/models/user.go                  User struct
+internal/handlers/auth.go                login, me, change-password
+internal/handlers/errors.go              logs server errors, returns a generic message
+```
+
+Protect a group of routes by role:
+
+```go
+admin := private.Group("/admin", middleware.RequireRole("admin"))
+kitchen := private.Group("/kitchen", middleware.RequireRole("kitchen", "admin"))
+```
