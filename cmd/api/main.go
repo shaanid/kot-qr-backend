@@ -1,3 +1,7 @@
+/**
+ * Command api starts the HTTP server.
+ * Run it with `make run`.
+ */
 package main
 
 import (
@@ -16,21 +20,37 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+/**
+ * main loads the config, connects to the database, starts the server
+ * and stops it cleanly on Ctrl+C or SIGTERM.
+ */
 func main() {
+	/**
+	 * Read settings from .env and the environment.
+	 */
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("config: %v", err)
 	}
 
+	/**
+	 * ctx is cancelled when the process receives Ctrl+C or SIGTERM.
+	 */
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	/**
+	 * Open the database pool; closed when main returns.
+	 */
 	db, err := database.Connect(ctx, cfg.DatabaseURL())
 	if err != nil {
 		log.Fatalf("database: %v", err)
 	}
 	defer db.Close()
 
+	/**
+	 * Set up the router: quiet mode in production, request log and panic recovery.
+	 */
 	if cfg.IsProduction() {
 		gin.SetMode(gin.ReleaseMode)
 	}
@@ -38,6 +58,9 @@ func main() {
 	r.Use(gin.Logger(), gin.Recovery())
 	routes.Register(r, db)
 
+	/**
+	 * Serve in the background so main can wait for the stop signal.
+	 */
 	srv := &http.Server{Addr: ":" + cfg.AppPort, Handler: r, ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		log.Printf("%s listening on %s", cfg.AppName, srv.Addr)
@@ -46,6 +69,9 @@ func main() {
 		}
 	}()
 
+	/**
+	 * Wait for the stop signal, then give open requests up to 10s to finish.
+	 */
 	<-ctx.Done()
 	log.Println("shutting down...")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
