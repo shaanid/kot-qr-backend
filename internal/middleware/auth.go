@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"kot-software/internal/models"
-	"kot-software/internal/platform/token"
+	"kot-qr-backend/internal/models"
+	"kot-qr-backend/internal/platform/token"
 
 	"github.com/gin-gonic/gin"
 )

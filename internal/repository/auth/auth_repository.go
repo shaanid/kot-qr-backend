@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"kot-software/internal/models"
-	"kot-software/internal/shared"
+	"kot-qr-backend/internal/models"
+	"kot-qr-backend/internal/shared"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"

@@ -661,7 +661,7 @@ Staff (admin, kitchen, staff) log in with email and password and receive a JWT. 
 | Method | Path | Auth | Body | Response |
 |---|---|---|---|---|
 | `POST` | `/api/v1/auth/login` | none | `{"email","password"}` | `{"token","token_type":"Bearer","expires_at","user"}` |
-| `GET` | `/api/v1/auth/me` | token | — | `{"user"}` |
+| `GET` | `/api/v1/auth/user` | token | — | `{"user"}` |
 | `POST` | `/api/v1/auth/change-password` | token | `{"current_password","new_password"}` | `{"message"}` |
 
 Send the token on every protected request: `Authorization: Bearer <token>`. Errors are always `{"error": "message"}`.
@@ -687,8 +687,9 @@ Send the token on every protected request: `Authorization: Bearer <token>`. Erro
 internal/platform/token/token.go               issue and verify tokens (token.Manager)
 internal/middleware/auth.go                    Auth (token check), RequireRole, CurrentUser
 internal/models/user.go                        User struct
-internal/handlers/auth/auth_handler.go         login, me, change-password
+internal/handlers/auth/auth_handler.go         login, auth user, change-password
 internal/handlers/health/health_handler.go     GET /health
+internal/requests/auth/auth_request.go         request bodies + validation rules (LoginRequest, ChangePasswordRequest)
 internal/repository/auth/auth_repository.go    user queries for login, middleware, password change
 internal/shared/errors.go                      ErrNotFound, ServerError (logs, returns a generic message)
 ```

@@ -8,9 +8,9 @@ import (
 	"context"
 	"log"
 
-	"kot-software/internal/config"
-	"kot-software/internal/database"
-	"kot-software/internal/database/seeders"
+	"kot-qr-backend/internal/config"
+	"kot-qr-backend/internal/database"
+	"kot-qr-backend/internal/database/seeders"
 )
 
 /**

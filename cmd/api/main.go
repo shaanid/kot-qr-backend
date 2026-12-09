@@ -13,10 +13,10 @@ import (
 	"syscall"
 	"time"
 
-	"kot-software/internal/config"
-	"kot-software/internal/database"
-	"kot-software/internal/platform/token"
-	"kot-software/internal/routes"
+	"kot-qr-backend/internal/config"
+	"kot-qr-backend/internal/database"
+	"kot-qr-backend/internal/platform/token"
+	"kot-qr-backend/internal/routes"
 
 	"github.com/gin-gonic/gin"
 )

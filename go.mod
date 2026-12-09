@@ -1,4 +1,4 @@
-module kot-software
+module kot-qr-backend
 
 go 1.27.4
 

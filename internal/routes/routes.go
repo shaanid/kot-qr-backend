@@ -1,11 +1,11 @@
 package routes
 
 import (
-	authhandler "kot-software/internal/handlers/auth"
-	healthhandler "kot-software/internal/handlers/health"
-	"kot-software/internal/middleware"
-	"kot-software/internal/platform/token"
-	authrepo "kot-software/internal/repository/auth"
+	authhandler "kot-qr-backend/internal/handlers/auth"
+	healthhandler "kot-qr-backend/internal/handlers/health"
+	"kot-qr-backend/internal/middleware"
+	"kot-qr-backend/internal/platform/token"
+	authrepo "kot-qr-backend/internal/repository/auth"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -31,6 +31,6 @@ func Register(r *gin.Engine, db *pgxpool.Pool, tokens *token.Manager) {
 	 * Routes for any logged-in user.
 	 */
 	private := api.Group("", middleware.Auth(tokens, users))
-	private.GET("/auth/me", authHandler.Me)
+	private.GET("/auth/user", authHandler.AuthUser)
 	private.POST("/auth/change-password", authHandler.ChangePassword)
 }

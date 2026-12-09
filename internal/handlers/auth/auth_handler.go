@@ -5,10 +5,11 @@ import (
 	"net/http"
 	"strings"
 
-	"kot-software/internal/middleware"
-	"kot-software/internal/platform/token"
-	authrepo "kot-software/internal/repository/auth"
-	"kot-software/internal/shared"
+	"kot-qr-backend/internal/middleware"
+	"kot-qr-backend/internal/platform/token"
+	authrepo "kot-qr-backend/internal/repository/auth"
+	authrequest "kot-qr-backend/internal/requests/auth"
+	"kot-qr-backend/internal/shared"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -36,27 +37,11 @@ func NewAuthHandler(users *authrepo.AuthRepository, tokens *token.Manager) *Auth
 }
 
 /**
- * loginRequest is the body of POST /auth/login.
- */
-type loginRequest struct {
-	Email    string `json:"email"    binding:"required,email"`
-	Password string `json:"password" binding:"required"`
-}
-
-/**
- * changePasswordRequest is the body of POST /auth/change-password.
- */
-type changePasswordRequest struct {
-	CurrentPassword string `json:"current_password" binding:"required"`
-	NewPassword     string `json:"new_password"     binding:"required,min=8,max=72"`
-}
-
-/**
  * Login checks the email and password and returns a token.
  * Wrong email, wrong password and inactive user all give the same error.
  */
 func (h *AuthHandler) Login(c *gin.Context) {
-	var req loginRequest
+	var req authrequest.LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "email and password are required"})
 		return
@@ -94,9 +79,9 @@ func (h *AuthHandler) Login(c *gin.Context) {
 }
 
 /**
- * Me returns the logged-in user.
+ * AuthUser returns the logged-in user.
  */
-func (h *AuthHandler) Me(c *gin.Context) {
+func (h *AuthHandler) AuthUser(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"user": middleware.CurrentUser(c)})
 }
 
@@ -104,7 +89,7 @@ func (h *AuthHandler) Me(c *gin.Context) {
  * ChangePassword checks the current password, then saves the new one.
  */
 func (h *AuthHandler) ChangePassword(c *gin.Context) {
-	var req changePasswordRequest
+	var req authrequest.ChangePasswordRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "current_password and new_password (8-72 characters) are required"})
 		return
