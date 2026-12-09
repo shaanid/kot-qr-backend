@@ -33,7 +33,7 @@ A restaurant ordering system that allows customers to scan table QR codes, brows
 
 ```bash
 git clone YOUR_REPOSITORY_URL
-cd kot-software
+cd kot-qr-backend
 go mod tidy
 ```
 
