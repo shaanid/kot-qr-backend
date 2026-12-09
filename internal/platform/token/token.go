@@ -1,4 +1,4 @@
-package auth
+package token
 
 import (
 	"errors"
@@ -18,27 +18,27 @@ type Claims struct {
 }
 
 /**
- * Tokens creates and checks login tokens (JWT, signed with HS256).
+ * Manager creates and checks login tokens (JWT, signed with HS256).
  */
-type Tokens struct {
+type Manager struct {
 	secret []byte
 	ttl    time.Duration
 }
 
 /**
- * NewTokens checks the secret is long enough and returns a Tokens.
+ * NewManager checks the secret is long enough and returns a Manager.
  */
-func NewTokens(secret string, ttl time.Duration) (*Tokens, error) {
+func NewManager(secret string, ttl time.Duration) (*Manager, error) {
 	if len(secret) < 32 {
 		return nil, errors.New("JWT_SECRET must be at least 32 characters (openssl rand -hex 32)")
 	}
-	return &Tokens{secret: []byte(secret), ttl: ttl}, nil
+	return &Manager{secret: []byte(secret), ttl: ttl}, nil
 }
 
 /**
  * Issue creates a token for the user that expires after the TTL.
  */
-func (t *Tokens) Issue(userID int64, role string) (string, time.Time, error) {
+func (t *Manager) Issue(userID int64, role string) (string, time.Time, error) {
 	now := time.Now()
 	expires := now.Add(t.ttl)
 
@@ -59,7 +59,7 @@ func (t *Tokens) Issue(userID int64, role string) (string, time.Time, error) {
  * Parse checks the token's signature and expiry and returns the user id.
  * Only HS256 is accepted, so a token cannot pick a weaker algorithm.
  */
-func (t *Tokens) Parse(token string) (int64, error) {
+func (t *Manager) Parse(token string) (int64, error) {
 	var claims Claims
 	_, err := jwt.ParseWithClaims(token, &claims,
 		func(*jwt.Token) (any, error) { return t.secret, nil },

@@ -636,6 +636,17 @@ The SQL schema provides structure and constraints, but some business rules must 
 
 # 9. Authentication (staff login)
 
+## 9.0 Views
+
+| View | Who | Login | Route group |
+|---|---|---|---|
+| Admin dashboard | `admin` | Email + password | `/api/v1/admin/...` (`RequireRole("admin")`) |
+| Kitchen view | `kitchen`, `admin` | Email + password | `/api/v1/kitchen/...` (`RequireRole("kitchen", "admin")`) |
+| Staff view | `staff`, `admin` | Email + password | `/api/v1/staff/...` (`RequireRole("staff", "admin")`) |
+| Customer view | Guests | None: table QR token | `/api/v1/public/...` |
+
+All staff roles use one login page; the frontend sends the user to their view based on `user.role`. The backend still enforces the role on every request.
+
 Staff (admin, kitchen, staff) log in with email and password and receive a JWT. Customers never log in; they are identified by the table's QR token.
 
 ## 9.1 Settings (`.env`)
@@ -673,13 +684,19 @@ Send the token on every protected request: `Authorization: Bearer <token>`. Erro
 ## 9.4 Code layout
 
 ```text
-internal/auth/jwt.go                     issue and verify tokens
-internal/middleware/auth.go              Auth (token check), RequireRole, CurrentUser
-internal/repository/user_repository.go   user queries
-internal/models/user.go                  User struct
-internal/handlers/auth.go                login, me, change-password
-internal/handlers/errors.go              logs server errors, returns a generic message
+internal/platform/token/token.go               issue and verify tokens (token.Manager)
+internal/middleware/auth.go                    Auth (token check), RequireRole, CurrentUser
+internal/models/user.go                        User struct
+internal/handlers/auth/auth_handler.go         login, me, change-password
+internal/handlers/health/health_handler.go     GET /health
+internal/repository/auth/auth_repository.go    user queries for login, middleware, password change
+internal/shared/errors.go                      ErrNotFound, ServerError (logs, returns a generic message)
 ```
+
+Each handler and repository file lives in its own folder, named after the feature
+(`handlers/<feature>/<feature>_handler.go`, `repository/<feature>/<feature>_repository.go`).
+Because both trees use the same package names, import them with aliases such as
+`authhandler` and `authrepo`.
 
 Protect a group of routes by role:
 

@@ -1,10 +1,11 @@
 package routes
 
 import (
-	"kot-software/internal/auth"
-	"kot-software/internal/handlers"
+	authhandler "kot-software/internal/handlers/auth"
+	healthhandler "kot-software/internal/handlers/health"
 	"kot-software/internal/middleware"
-	"kot-software/internal/repository"
+	"kot-software/internal/platform/token"
+	authrepo "kot-software/internal/repository/auth"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -13,11 +14,11 @@ import (
 /**
  * Register attaches every route to the router.
  */
-func Register(r *gin.Engine, db *pgxpool.Pool, tokens *auth.Tokens) {
-	users := repository.NewUserRepository(db)
-	authHandler := handlers.NewAuthHandler(users, tokens)
+func Register(r *gin.Engine, db *pgxpool.Pool, tokens *token.Manager) {
+	users := authrepo.NewAuthRepository(db)
+	authHandler := authhandler.NewAuthHandler(users, tokens)
 
-	r.GET("/health", handlers.Health(db))
+	r.GET("/health", healthhandler.Health(db))
 
 	api := r.Group("/api/v1")
 
@@ -32,9 +33,4 @@ func Register(r *gin.Engine, db *pgxpool.Pool, tokens *auth.Tokens) {
 	private := api.Group("", middleware.Auth(tokens, users))
 	private.GET("/auth/me", authHandler.Me)
 	private.POST("/auth/change-password", authHandler.ChangePassword)
-
-	/**
-	 * Role-only groups are added in later steps, for example:
-	 * admin := private.Group("/admin", middleware.RequireRole("admin"))
-	 */
 }

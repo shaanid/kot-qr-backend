@@ -13,9 +13,9 @@ import (
 	"syscall"
 	"time"
 
-	"kot-software/internal/auth"
 	"kot-software/internal/config"
 	"kot-software/internal/database"
+	"kot-software/internal/platform/token"
 	"kot-software/internal/routes"
 
 	"github.com/gin-gonic/gin"
@@ -37,7 +37,7 @@ func main() {
 	/**
 	 * Token maker for logins; refuses a missing or short JWT_SECRET.
 	 */
-	tokens, err := auth.NewTokens(cfg.JWTSecret, cfg.JWTTTL)
+	tokens, err := token.NewManager(cfg.JWTSecret, cfg.JWTTTL)
 	if err != nil {
 		log.Fatalf("config: %v", err)
 	}

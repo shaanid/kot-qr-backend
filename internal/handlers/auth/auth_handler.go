@@ -1,13 +1,14 @@
-package handlers
+package auth
 
 import (
 	"errors"
 	"net/http"
 	"strings"
 
-	"kot-software/internal/auth"
 	"kot-software/internal/middleware"
-	"kot-software/internal/repository"
+	"kot-software/internal/platform/token"
+	authrepo "kot-software/internal/repository/auth"
+	"kot-software/internal/shared"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -23,14 +24,14 @@ var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("dummy-password"), bcrypt.
  * AuthHandler handles login, the current user and password changes.
  */
 type AuthHandler struct {
-	users  *repository.UserRepository
-	tokens *auth.Tokens
+	users  *authrepo.AuthRepository
+	tokens *token.Manager
 }
 
 /**
  * NewAuthHandler creates an AuthHandler.
  */
-func NewAuthHandler(users *repository.UserRepository, tokens *auth.Tokens) *AuthHandler {
+func NewAuthHandler(users *authrepo.AuthRepository, tokens *token.Manager) *AuthHandler {
 	return &AuthHandler{users: users, tokens: tokens}
 }
 
@@ -62,13 +63,13 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	}
 
 	user, err := h.users.FindByEmail(c.Request.Context(), strings.TrimSpace(req.Email))
-	if errors.Is(err, repository.ErrNotFound) {
+	if errors.Is(err, shared.ErrNotFound) {
 		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(req.Password))
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
 		return
 	}
 	if err != nil {
-		serverError(c, err)
+		shared.ServerError(c, err)
 		return
 	}
 
@@ -80,7 +81,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	token, expires, err := h.tokens.Issue(user.ID, user.Role)
 	if err != nil {
-		serverError(c, err)
+		shared.ServerError(c, err)
 		return
 	}
 
@@ -122,11 +123,11 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
 	if err != nil {
-		serverError(c, err)
+		shared.ServerError(c, err)
 		return
 	}
 	if err := h.users.UpdatePassword(c.Request.Context(), user.ID, string(hash)); err != nil {
-		serverError(c, err)
+		shared.ServerError(c, err)
 		return
 	}
 

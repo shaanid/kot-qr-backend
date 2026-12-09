@@ -1,13 +1,13 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strings"
 
-	"kot-software/internal/auth"
 	"kot-software/internal/models"
-	"kot-software/internal/repository"
+	"kot-software/internal/platform/token"
 
 	"github.com/gin-gonic/gin"
 )
@@ -18,12 +18,21 @@ import (
 const userKey = "user"
 
 /**
+ * UserFinder loads a user by id. authrepo.AuthRepository satisfies it;
+ * taking an interface keeps middleware from importing the repository package
+ * (the auth handler imports middleware for CurrentUser).
+ */
+type UserFinder interface {
+	FindByID(ctx context.Context, id int64) (*models.User, error)
+}
+
+/**
  * Auth only lets a request through when it has a valid token
  * ("Authorization: Bearer <token>") for an active user.
  * The user is reloaded from the database, so a deactivated user
  * is blocked at once, not only when the token expires.
  */
-func Auth(tokens *auth.Tokens, users *repository.UserRepository) gin.HandlerFunc {
+func Auth(tokens *token.Manager, users UserFinder) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
 		if !ok || token == "" {
