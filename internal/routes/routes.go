@@ -7,8 +7,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+/**
+ * Register attaches every route to the router.
+ */
 func Register(r *gin.Engine, db *pgxpool.Pool) {
 	r.GET("/health", handlers.Health(db))
 
-	_ = r.Group("/api/v1") // feature routes are added here in later steps
+	/**
+	 * Feature routes are added here in later steps.
+	 */
+	_ = r.Group("/api/v1")
 }

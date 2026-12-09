@@ -1,6 +1,8 @@
-// Package seeders inserts data the application needs (reference data) and,
-// later, optional demo data. Seeders never change the schema, and every seeder
-// must be idempotent so `make seed` can run repeatedly.
+/**
+ * Package seeders inserts data the application needs (reference data) and,
+ * later, optional demo data. Seeders never change the schema, and every seeder
+ * must be idempotent so `make seed` can run repeatedly.
+ */
 package seeders
 
 import (
@@ -12,13 +14,17 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Seeder inserts one kind of data inside the transaction it is given.
+/**
+ * Seeder inserts one kind of data inside the transaction it is given.
+ */
 type Seeder interface {
 	Name() string
 	Run(ctx context.Context, tx pgx.Tx) error
 }
 
-// All lists the seeders in run order; a seeder must come after its dependencies.
+/**
+ * All lists the seeders in run order; a seeder must come after its dependencies.
+ */
 func All() []Seeder {
 	return []Seeder{
 		RoleSeeder{},
@@ -26,7 +32,9 @@ func All() []Seeder {
 	}
 }
 
-// Run executes the seeders in one transaction: all succeed or nothing is written.
+/**
+ * Run executes the seeders in one transaction: all succeed or nothing is written.
+ */
 func Run(ctx context.Context, db *pgxpool.Pool, seeders ...Seeder) error {
 	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		for _, s := range seeders {

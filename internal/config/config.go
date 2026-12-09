@@ -14,7 +14,9 @@ type Config struct {
 	DBSSLMode                                  string
 }
 
-// Load reads .env (if present), then the process environment, which wins.
+/**
+ * Load reads .env (if present), then the process environment, which wins.
+ */
 func Load() (*Config, error) {
 	_ = godotenv.Load()
 
@@ -35,7 +37,9 @@ func Load() (*Config, error) {
 	return c, nil
 }
 
-// DatabaseURL builds a postgres:// URL with credentials safely escaped.
+/**
+ * DatabaseURL builds a postgres:// URL with credentials safely escaped.
+ */
 func (c *Config) DatabaseURL() string {
 	return (&url.URL{
 		Scheme:   "postgres",
@@ -46,8 +50,14 @@ func (c *Config) DatabaseURL() string {
 	}).String()
 }
 
+/**
+ * IsProduction reports whether APP_ENV is "production".
+ */
 func (c *Config) IsProduction() bool { return c.AppEnv == "production" }
 
+/**
+ * env returns the variable's value, or fallback when it is empty.
+ */
 func env(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
